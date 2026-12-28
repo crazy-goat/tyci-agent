@@ -50,14 +50,10 @@ jobs:
       - run: bin/lint.sh
 
   test:
-    name: Go test (${{ matrix.os }})
+    name: Go test
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7

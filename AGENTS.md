@@ -59,7 +59,7 @@ Generated binaries (`/tyci`, `/dist/`) must never be committed.
 
 `.github/workflows/tests.yaml` runs on pull requests and pushes to `main`. The `changes`
 job detects documentation-only changes; the `docs` job checks them fast. The `lint`
-job (`bin/lint.sh`), `test` (Linux and macOS, with and without `-race`) and `test-tagged`
+job (`bin/lint.sh`), `test` (Linux only, with `-race`) and `test-tagged`
 run only for code changes. The required check is `ci-ok`. Pushing a `vX.Y.Z` tag runs
 `.github/workflows/release.yaml`, which attaches `tyci` binaries for Linux and macOS.
 
