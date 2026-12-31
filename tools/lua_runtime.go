@@ -32,13 +32,8 @@ type LuaContext struct {
 	output strings.Builder
 }
 
-// newLuaContext creates a new sandboxed Lua context.
-func newLuaContext(ctx context.Context, L *lua.LState) *lua.LTable {
-	lc := &LuaContext{
-		ctx: ctx,
-		L:   L,
-	}
-
+func (lc *LuaContext) sandbox() *lua.LTable {
+	L := lc.L
 	tbl := L.NewTable()
 
 	// Register ctx functions
@@ -206,6 +201,15 @@ func (lc *LuaContext) ctxWarn(L *lua.LState) int {
 	lc.output.WriteString(line)
 	lc.output.WriteString("\n")
 	lc.emit(line)
+	return 0
+}
+
+func (lc *LuaContext) print(L *lua.LState) int {
+	parts := make([]string, L.GetTop())
+	for i := range parts {
+		parts[i] = L.ToStringMeta(L.Get(i + 1)).String()
+	}
+	lc.emit(strings.Join(parts, "\t"))
 	return 0
 }
 
