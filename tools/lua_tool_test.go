@@ -5,8 +5,71 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+
+	"github.com/crazy-goat/tyci-agent/stream"
 )
+
+func TestLuaToolPrintStreamsWithoutStdout(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "print.lua")
+	const script = `print("top level", 42)
+return {
+  schema = {name = "print-test"},
+  run = function()
+    print("inside run", false, nil)
+    return {success = true}
+  end
+}`
+	if err := os.WriteFile(path, []byte(script), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Capture stdout before either Lua state is created. Keep this test serial.
+	capture, err := os.CreateTemp(dir, "stdout-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout := os.Stdout
+	os.Stdout = capture
+	defer func() {
+		os.Stdout = stdout
+		_ = capture.Close()
+	}()
+
+	var lines []string
+	const toolIdx = 7
+	ctx := context.WithValue(context.Background(), stream.ToolIdxCtxKey{}, toolIdx)
+	ctx = stream.WithOutput(ctx, func(idx int, line string) {
+		if idx != toolIdx {
+			t.Errorf("streamed %q to tool %d, want %d", line, idx, toolIdx)
+		}
+		lines = append(lines, line)
+	})
+	tool, err := loadLuaToolCtx(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"top level\t42"}; !slices.Equal(lines, want) {
+		t.Errorf("load streamed %q, want %q", lines, want)
+	}
+
+	lines = nil
+	if res := tool.Run(ctx, nil); !res.Success {
+		t.Fatalf("run failed: %s", res.Error)
+	}
+	if want := []string{"top level\t42", "inside run\tfalse\tnil"}; !slices.Equal(lines, want) {
+		t.Errorf("run streamed %q, want %q", lines, want)
+	}
+	output, err := os.ReadFile(capture.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(output) != 0 {
+		t.Errorf("expected empty stdout, got %q", output)
+	}
+}
 
 func TestLuaToolLoading(t *testing.T) {
 	// Create temp directory with test tool
