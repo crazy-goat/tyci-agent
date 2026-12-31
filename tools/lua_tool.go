@@ -210,11 +210,13 @@ func (t *LuaTool) run(ctx context.Context, input map[string]any, timeout time.Du
 	L := lua.NewState()
 	defer L.Close()
 	RestrictLuaStdlib(L)
+	lc := &LuaContext{ctx: ctx, L: L}
+	L.SetGlobal("print", L.NewFunction(lc.print))
 	// A cancel stops a pure-Lua loop too, not only a tool call.
 	L.SetContext(ctx)
 
 	// Set up sandboxed context
-	sandbox := newLuaContext(ctx, L)
+	sandbox := lc.sandbox()
 	L.SetGlobal("ctx", sandbox)
 
 	// Execute the cached bytecode (no disk read/parse on this path).
@@ -401,6 +403,8 @@ func loadLuaToolCtx(ctx context.Context, scriptPath string) (*LuaTool, error) {
 	L := lua.NewState()
 	defer L.Close()
 	RestrictLuaStdlib(L)
+	lc := &LuaContext{ctx: ctx, L: L}
+	L.SetGlobal("print", L.NewFunction(lc.print))
 	L.SetContext(ctx)
 
 	L.Push(newTopLevelFunction(L, proto))
