@@ -24,7 +24,7 @@ and a rich TUI — all configurable through a simple JSON model registry.
 
 ### Prerequisites
 
-- Go 1.26.0 or later
+- Go 1.27 or later
 - A terminal with true-color support (for TUI mode)
 - macOS or Linux — Windows is not a supported target (`internal/readline/read.go` and `tools/bash.go` use unix-only syscalls and will not build on Windows)
 

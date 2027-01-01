@@ -47,7 +47,7 @@ make minimal                            # stripped binary without Anthropic and 
 make install                            # copy to ~/local/bin
 ```
 
-`golangci-lint` v2 and `shellcheck` must be installed locally (CI pins golangci-lint v2.13.2
+`golangci-lint` v2 and `shellcheck` must be installed locally (CI pins golangci-lint v2.16.0
 and shellcheck v0.11.0). A missing tool fails `bin/lint.sh`.
 
 The repository has no Docker Compose stack and tests open no fixed ports, so

@@ -145,8 +145,7 @@ func (t *BashTool) Run(ctx context.Context, input map[string]any) ToolResult {
 			return ToolResult{Type: "result", Success: true, Content: output + note}
 
 		case <-deadline.C:
-			run.kill()
-			<-run.exit
+			_ = run.killAndWait()
 			return ToolResult{
 				Type:    "result",
 				Success: false,
@@ -154,8 +153,7 @@ func (t *BashTool) Run(ctx context.Context, input map[string]any) ToolResult {
 			}
 
 		case <-ctx.Done():
-			run.kill()
-			<-run.exit
+			_ = run.killAndWait()
 			if ctx.Err() == context.DeadlineExceeded {
 				return ToolResult{Type: "result", Success: false, Error: "bash tool timed out"}
 			}
@@ -405,6 +403,12 @@ func (r *bashRun) kill() {
 	}
 }
 
+// killAndWait kills the command and waits until its output is drained.
+func (r *bashRun) killAndWait() error {
+	r.kill()
+	return <-r.exit
+}
+
 // startBash launches the command and wires up output collection. It returns
 // as soon as the process has started; run.exit reports the outcome later.
 //
@@ -531,8 +535,7 @@ func watchBackgroundRun(jobCtx context.Context, run *bashRun, jobID, label strin
 		case waitErr := <-run.exit:
 			return waitErr, false
 		case <-jobCtx.Done():
-			run.kill()
-			return <-run.exit, true
+			return run.killAndWait(), true
 		case <-timer.C:
 			sent++
 			notifyToParent(parentID, bashRunningNotice(jobID, label, time.Since(started), sent == 1))

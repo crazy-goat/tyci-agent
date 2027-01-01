@@ -236,9 +236,10 @@ func (c *StdioClient) doClose() error {
 	// force-kill it. This does not hold c.mu: sendRequest/readLoop only need
 	// it briefly, and cmd.Wait() can take arbitrarily long.
 	if cmd != nil && cmd.Process != nil {
-		done := make(chan error, 1)
+		done := make(chan struct{})
 		go func() {
-			done <- cmd.Wait()
+			_ = cmd.Wait() // the exit status of a closed server does not matter
+			close(done)
 		}()
 
 		select {
